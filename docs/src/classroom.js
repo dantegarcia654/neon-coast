@@ -4,7 +4,9 @@ import {DESKS,moveClassroom} from './classroom-motion.js';
 const LEADS=[{id:'ellis',name:'Ellis Chalk',tag:'THE SUBSTITUTE',color:0xd8ad68,
   note:'An original classroom character · placeholder for Milton Bumford'},
   {id:'nico',name:'Nico Ledger',tag:'THE APPLICANT',color:0x3c9c97,
-    note:'Original stand-in · Unemployed Corp follow-up'}];
+    note:'Original stand-in · Unemployed Corp follow-up'},
+  {id:'rowan',name:'Rowan Vale',tag:'THE NIGHT LECTURER',color:0x793d57,
+    note:'Original stand-in · MaikeFuture / Brad Pitt follow-up'}];
 
 export function createClassroom(renderer, canvas) {
   const panel=document.createElement('section');
@@ -62,6 +64,10 @@ export function createClassroom(renderer, canvas) {
   box(.62,.25,.54,0,2.29,0,0x263637,applicant);
   box(.5,.65,.08,.48,1,-.24,0xc6b38b,applicant);
   box(.3,.04,.09,.48,1.37,-.24,0xefe4cb,applicant);
+  const lecturer=new THREE.Group();lead.add(lecturer);lecturer.visible=false;
+  box(.63,.18,.08,0,2.06,-.32,0xb9d9df,lecturer);
+  box(.06,.17,.09,-.12,2.06,-.37,0x355d66,lecturer);
+  box(.81,.34,.4,0,.85,0,0x793d57,lecturer);
   function showWheel(){
     document.querySelector('#intro').inert=true;
     returnTo=phase==='play'?'play':'closed';phase='wheel';keys.clear();panel.hidden=false;card.hidden=false;map.hidden=hud.hidden=pause.hidden=true;
@@ -81,6 +87,7 @@ export function createClassroom(renderer, canvas) {
     Object.assign(actor,{x:2.5,z:7.5,a:0});travelled=walkTime=0;
     torso.material.color.setHex(selected.color);
     applicant.visible=selected.id==='nico';
+    lecturer.visible=selected.id==='rowan';
     hud.querySelector('h2').textContent=selected.name+' / ON FOOT';canvas.focus({preventScroll:true});
   }
   addEventListener('keydown',event=>{
