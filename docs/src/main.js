@@ -1,3 +1,4 @@
+import {createWalkPastShot} from './walk-past.js';
 import {getawayStart} from './getaway-spawn.js';
 import {sweptContact} from './traffic-contact.js';
 import {createEncounters} from './encounters.js';
@@ -83,6 +84,7 @@ const encounters=createEncounters(world,p,{
 const assault=createAssaultTracker(world,reportAssault,blocked);
 const followCamera = createFollowCamera(camera, [...buildings,...world.cameraObstacles], world.getGroundHeight, [...cars, ...cops]);
 const cockpit = createCockpit(scene,renderer,camera);
+const walkPast = createWalkPastShot();
 const weapons = createWeapons(world,(unit,kind)=>{
   if(unit.muzzle)reportAssault(unit,kind);
   if(!wanted){heat(1);toast("PATROL STALLED · DISPATCH ALERTED")}
@@ -375,7 +377,7 @@ function recover() {
 addEventListener("keydown", (e) => {
   if(!started || bust>0 || (paused && e.code!=="Escape"))return;
   if(started && !paused && !bust && e.code==="Tab"){
-    e.preventDefault();if(!e.repeat){pointerId=null;wheel.open()}return;
+    e.preventDefault();if(!e.repeat){walkPast.cancel();pointerId=null;wheel.open()}return;
   }
   if(wheel.active){
     e.preventDefault();
@@ -393,8 +395,18 @@ addEventListener("keydown", (e) => {
     )
   )
     e.preventDefault();
+  if (["KeyW","KeyA","KeyS","KeyD","ArrowUp","ArrowDown","ArrowLeft","ArrowRight","KeyE","KeyR","KeyV","KeyC","Tab","KeyJ","Space"].includes(e.code)) walkPast.cancel();
   keys[e.code] = true;
   if (e.repeat) return;
+  if (e.code === "KeyG" && !car && !encounters.busy && !wanted && !wheel.armed) {
+    if (walkPast.active) walkPast.cancel();
+    else {
+      walkPast.start(p);
+      const frame=walkPast.frame();
+      if(blocked(frame.camera.x,frame.camera.z,.4)) {walkPast.cancel();toast("FIND AN OPEN SPACE FOR THE CAMERA");}
+      else toast("WALK PAST CAMERA · G OR MOVE TO CANCEL");
+    }
+  }
   if (e.code === "KeyF" && car && started && !paused) {
     toast(followCamera.toggleInterior() ? "DRIVER SEAT" : "EXTERIOR VIEW");
   }
@@ -409,6 +421,7 @@ addEventListener("keydown", (e) => {
 });
 addEventListener("keyup", (e) => {keys[e.code]=false;if(e.code==="Tab"&&wheel.active){e.preventDefault();wheel.close()}});
 function clearInput(){
+  walkPast.cancel();
   wheel.close(false);
   if(pointerId!==null && canvas.hasPointerCapture(pointerId))canvas.releasePointerCapture(pointerId);
   pointerId = null;
@@ -569,6 +582,7 @@ const canvas = $("#world");
 let downX=0,downY=0,dragged=false;
 canvas.addEventListener("pointerdown", (event) => {
   if (!started || paused || bust || wheel.active || event.button !== 0 || pointerId !== null) return;
+  walkPast.cancel();
   downX=event.clientX;downY=event.clientY;dragged=false;
   pointerId = event.pointerId;canvas.setPointerCapture(pointerId);
 });
@@ -576,6 +590,7 @@ canvas.addEventListener("pointermove", (event) => {
   if(!wheel.active)weapons.setPointer(event.clientX,event.clientY);
   if (!paused && event.pointerId === pointerId){
     if(Math.hypot(event.clientX-downX,event.clientY-downY)>4)dragged=true;
+    if(dragged)walkPast.cancel();
     if(dragged)followCamera.orbit(event.movementX,event.movementY);
   }
 });
@@ -718,6 +733,7 @@ function tick(now) {
         toast("HOLD TAB TO CHOOSE A WEAPON");teachWeapons=false;
       }
     }
+    if(wanted || encounters.busy)walkPast.cancel();
     const oldX=target.x,oldZ=target.z,oldHeading=target.a;
     encounters.step(dt,elapsed,car,!!keys.Space&&!wheel.armed);
     if(car)decayImpact(car,dt);
@@ -755,7 +771,10 @@ function tick(now) {
       if (car.health <= 0) {
         endRun("RIDE WRECKED.");
       }
+    } else if(walkPast.active && !encounters.busy && !wanted) {
+      walkPast.step(dt,p,moveEntity);
     } else if(!encounters.busy) {
+      walkPast.cancel();
       let x =
           (keys.KeyD || keys.ArrowRight ? 1 : 0) -
           (keys.KeyA || keys.ArrowLeft ? 1 : 0),
@@ -1036,7 +1055,16 @@ function tick(now) {
   const activity=started && playMode==="getaway" && job===1 && wanted ? "QUICK GETAWAY" : "FREE ROAM";
   $(".district").innerHTML=district+" <span> // "+activity+"</span>";$("#radar>span").textContent=district;
   drawMap(target.x, target.z, car ? car.a : p.a);
+  const shot = walkPast.frame();
+  document.body.classList.toggle("walk-past",Boolean(shot && started && !car && !bust));
+  if (shot && started && !car && !bust) {
+    const floor = world.getGroundHeight(shot.camera.x,shot.camera.z);
+    camera.position.set(shot.camera.x,floor+1.65,shot.camera.z);
+    camera.lookAt(shot.aim.x,world.getGroundHeight(shot.aim.x,shot.aim.z)+1.2,shot.aim.z);
+    camera.fov=55;camera.updateProjectionMatrix();
+  } else if (bust || car || !started) walkPast.cancel();
   world.updateVisuals(dt, elapsed, car, p, camera, started);
+  world.characters.lookAtCamera(shot && !car && !bust ? camera.position : null,dt);
   if(car?.spec.special){
     cockpit.leave();person.visible=!followCamera.interior;
     if(person.visible)world.characters.sit(car);
@@ -1084,6 +1112,7 @@ window.gameState = () => ({
   cars: cars.map((c) => ({ x: c.x, z: c.z, traffic: c.traffic,model:c.model||"Coast Sedan" })),
   vehicle:car?.spec.name ?? null,
   camera: followCamera.snapshot(),
+  walkPast: walkPast.frame(),
   cockpit: cockpit.name,
   renderCalls: renderer.info.render.calls,
   visuals: world.visualState(),

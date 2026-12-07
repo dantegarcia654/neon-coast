@@ -1,3 +1,4 @@
+import {lensGaze} from './walk-past.js';
 import {rosterLoader,loadGLB} from './roster-loader.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -64,7 +65,7 @@ export function createCharacterSystem(container, fallback) {
       if (!walkClip) throw new Error('Character has no walking animation');
       const idleClip = THREE.AnimationClip.parse(idleJSON);
       const seatedLegs=['Left','Right'].map(side=>[model.getObjectByName(side+'UpLeg'),model.getObjectByName(side+'Leg'),model.getObjectByName(side+'Foot')]);
-      const neck=model.getObjectByName('Neck'),head=model.getObjectByName('Head');
+      const neck=model.getObjectByName('Neck') || model.getObjectByName('neck'),head=model.getObjectByName('Head');
       const spine=model.getObjectByName('Spine'),chest=model.getObjectByName('Spine2') || neck;
       const record = {def,root,model,mixer,seatedLegs,spine,chest,neck,head,hips:model.getObjectByName('Hips'),right:model.getObjectByName('RightHand'),left:model.getObjectByName('LeftHand'),walk:mixer.clipAction(walkClip),idle:mixer.clipAction(idleClip),movingWeight:0,animations:[walkClip.name,idleClip.name]};
       records.set(def.id,record);
@@ -122,6 +123,30 @@ export function createCharacterSystem(container, fallback) {
     joint.copy(shoulder).addScaledVector(axis,along).addScaledVector(bend,Math.sqrt(Math.max(0,upper*upper-along*along)));
     pointBone(arm,fore,joint);pointBone(fore,hand,target);
   }
+  let gazeYaw=0,gazePitch=0;
+  const gazePosition=new THREE.Vector3(),gazeAxis=new THREE.Vector3(),gazeRotation=new THREE.Quaternion();
+  function lookAtCamera(target,dt) {
+    if(!active)return;
+    container.updateWorldMatrix(true,true);
+    active.head?.getWorldPosition(gazePosition);
+    const desired=target ? lensGaze(container.rotation.y,target.x-gazePosition.x,target.y-gazePosition.y,target.z-gazePosition.z) : {yaw:0,pitch:0};
+    const blend=1-Math.exp(-10*dt);
+    gazeYaw=THREE.MathUtils.lerp(gazeYaw,desired.yaw,blend);
+    gazePitch=THREE.MathUtils.lerp(gazePitch,THREE.MathUtils.clamp(desired.pitch,-.35,.35),blend);
+    // Rotate in world space, then convert to each animated bone's parent space.
+    for(const [bone,weight] of [[active.neck,.35],[active.head,.65]]) {
+      if(!bone)continue;
+      if(!previousPose.has(bone))previousPose.set(bone,bone.quaternion.clone());
+      bone.parent.getWorldQuaternion(parentQ);
+      gazeAxis.set(0,1,0);
+      gazeRotation.setFromAxisAngle(gazeAxis,gazeYaw*weight);
+      gazeAxis.set(Math.cos(container.rotation.y),0,-Math.sin(container.rotation.y));
+      q.setFromAxisAngle(gazeAxis,gazePitch*weight);
+      gazeRotation.multiply(q);
+      bone.quaternion.premultiply(parentQ.clone().invert().multiply(gazeRotation).multiply(parentQ));
+      bone.updateWorldMatrix(false,true);
+    }
+  }
   function update(dt,speed,driving,showcase) {
     if (!active) return;
     releaseHands();
@@ -135,7 +160,7 @@ export function createCharacterSystem(container, fallback) {
   }
 
   return {
-    select,loadReserve,update,
+    select,loadReserve,update,lookAtCamera,
     sit(c){
       if(!active)return;
       const seat=new THREE.Vector3(...c.spec.seat),aim=new THREE.Vector3();
