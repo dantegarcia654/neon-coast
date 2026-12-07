@@ -30,6 +30,7 @@ Choose **Free Roam** to start downtown on foot, select a trailhead, or take a bo
 | Shift / Space | Sprint on foot / use the handbrake |
 | E | Pull a driver out, enter an empty vehicle, or exit at low speed |
 | Drag / C | Look around / look back |
+| G (on foot, no wanted stars, empty hands) | Pause for half a second, then walk past a fixed camera and glance into the lens; G or movement cancels |
 | F / V | Toggle the driver’s seat / cycle camera views |
 | Hold Tab, select, release | Equip a launcher or switch to empty hands |
 | J (on foot) / hold Space (unarmed) | Punch or swing the equipped hammer / guard against punches |

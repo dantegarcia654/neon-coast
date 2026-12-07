@@ -393,3 +393,8 @@ header,#stats,#mission,#radar,#prompt,#toast,footer{pointer-events:none}
 @media (prefers-reduced-motion:reduce) {
   #loading-postcard {transition:none}
 }
+
+/* Keep the character and lens glance unobstructed during the walk-by shot. */
+body.walk-past :is(header, #mission, #stats, #radar, footer, #toast, #prompt) {
+  visibility: hidden;
+}
