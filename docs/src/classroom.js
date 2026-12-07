@@ -1,8 +1,10 @@
 import * as THREE from 'three';
-import {ROOM,DESKS,moveClassroom} from './classroom-motion.js';
+import {DESKS,moveClassroom} from './classroom-motion.js';
 
 const LEADS=[{id:'ellis',name:'Ellis Chalk',tag:'THE SUBSTITUTE',color:0xd8ad68,
-  note:'An original classroom character · placeholder for Milton Bumford'}];
+  note:'An original classroom character · placeholder for Milton Bumford'},
+  {id:'nico',name:'Nico Ledger',tag:'THE APPLICANT',color:0x3c9c97,
+    note:'Original stand-in · Unemployed Corp follow-up'}];
 
 export function createClassroom(renderer, canvas) {
   const panel=document.createElement('section');
@@ -56,6 +58,10 @@ export function createClassroom(renderer, canvas) {
     const arm=new THREE.Group();arm.position.set(side*.47,1.65,0);lead.add(arm);box(.22,.68,.25,0,-.3,0,selected.color,arm);box(.2,.19,.23,0,-.7,0,0xc7926d,arm);
     const leg=new THREE.Group();leg.position.set(side*.2,.85,0);lead.add(leg);box(.26,.7,.29,0,-.32,0,0x3a4755,leg);box(.29,.15,.47,0,-.76,-.08,0x343431,leg);limbs.push({arm,leg,side});
   }
+  const applicant=new THREE.Group();lead.add(applicant);applicant.visible=false;
+  box(.62,.25,.54,0,2.29,0,0x263637,applicant);
+  box(.5,.65,.08,.48,1,-.24,0xc6b38b,applicant);
+  box(.3,.04,.09,.48,1.37,-.24,0xefe4cb,applicant);
   function showWheel(){
     document.querySelector('#intro').inert=true;
     returnTo=phase==='play'?'play':'closed';phase='wheel';keys.clear();panel.hidden=false;card.hidden=false;map.hidden=hud.hidden=pause.hidden=true;
@@ -73,6 +79,8 @@ export function createClassroom(renderer, canvas) {
   function spawn(){
     phase='play';map.hidden=true;hud.hidden=false;paused=false;pause.hidden=true;
     Object.assign(actor,{x:2.5,z:7.5,a:0});travelled=walkTime=0;
+    torso.material.color.setHex(selected.color);
+    applicant.visible=selected.id==='nico';
     hud.querySelector('h2').textContent=selected.name+' / ON FOOT';canvas.focus({preventScroll:true});
   }
   addEventListener('keydown',event=>{
