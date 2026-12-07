@@ -1,3 +1,4 @@
+import {createGym} from './gym.js';
 import {createClassroom} from './classroom.js';
 import {createWalkPastShot} from './walk-past.js';
 import {getawayStart} from './getaway-spawn.js';
@@ -21,7 +22,9 @@ import { createWorld } from "./visuals.js";
 import { installCharacterSelector } from "./selector.js";
 const $ = (s) => document.querySelector(s);
 const world = createWorld($("#world"));
+const gym = createGym(world.renderer,$('#world'));
 const classroom = createClassroom(world.renderer,$('#world'));
+$('#gym-start').onclick=()=>{clearInput();gym.open();};
 $('#classroom-start').onclick=()=>{clearInput();classroom.open();};
 const {
   scene,
@@ -378,7 +381,8 @@ function recover() {
   toast("RECOVERED TO A CLEAR ROAD");
 }
 addEventListener("keydown", (e) => {
-  if(classroom.active)return;
+  if(classroom.active||gym.active)return;
+  if(e.code==='KeyY'&&!e.repeat){clearInput();gym.open();return;}
   if(e.code==='KeyX'&&!e.repeat){clearInput();classroom.open();return;}
   if(!started || bust>0 || (paused && e.code!=="Escape"))return;
   if(started && !paused && !bust && e.code==="Tab"){
@@ -586,7 +590,7 @@ $("#resume").onclick = () => {
 const canvas = $("#world");
 let downX=0,downY=0,dragged=false;
 canvas.addEventListener("pointerdown", (event) => {
-  if(classroom.active)return;
+  if(classroom.active||gym.active)return;
   if (!started || paused || bust || wheel.active || event.button !== 0 || pointerId !== null) return;
   walkPast.cancel();
   downX=event.clientX;downY=event.clientY;dragged=false;
@@ -723,6 +727,7 @@ function tick(now) {
   requestAnimationFrame(tick);
   let dt = THREE.MathUtils.clamp((now - last) / 1000, 0, 0.04);
   last = now;
+  if(gym.active){gym.render(dt);return;}
   if(classroom.active){classroom.render(dt);return;}
   if (paused || wheel.active) dt = 0;
   elapsed += dt;
@@ -1102,6 +1107,7 @@ addEventListener("resize", () => {
 // Read-only state supports repeatable quality checks without altering play.
 window.gameState = () => ({
   classroom:classroom.state(),
+  gym:gym.state(),
   started,playMode,starterReady,streetLife:streetLife?.state()??null,
   weapons:weapons.state(),encounters:encounters.state(),
   paused,
