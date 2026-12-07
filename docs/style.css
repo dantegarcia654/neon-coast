@@ -398,3 +398,25 @@ header,#stats,#mission,#radar,#prompt,#toast,footer{pointer-events:none}
 body.walk-past :is(header, #mission, #stats, #radar, footer, #toast, #prompt) {
   visibility: hidden;
 }
+
+
+/* Character drop-in is isolated from the city's existing shot and HUD. */
+#classroom-start{width:100%;margin:6px 0;background:#d3ffa1;color:#122a2d;padding:14px;border:0;font-weight:800;cursor:pointer}
+.classroom-entry-note{font-size:11px!important;line-height:1.4!important}
+#classroom-flow{position:fixed;inset:0;z-index:100;background:transparent;color:#f0f1e5;font-family:Arial,sans-serif}
+#classroom-flow[hidden],#classroom-flow [hidden]{display:none!important}
+.classroom-card{position:absolute;inset:0;overflow:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,#294d50f7,#0b1e24fc);text-align:center;padding:28px}
+.classroom-card h2{font-size:clamp(32px,5vw,64px);margin:14px 0}.classroom-card>small{letter-spacing:.22em;color:#bdeaa0}
+.character-wheel{display:flex;justify-content:center;gap:24px;flex-wrap:wrap;margin:28px 0}
+#classroom-flow button{cursor:pointer;color:inherit;font:inherit;border:1px solid #b7d5bd66;background:#23464a;padding:14px 24px}
+#classroom-flow button:focus-visible,#classroom-flow button:hover{outline:3px solid #d3ffa1;background:#356067}
+.character-wheel button{width:250px;min-height:250px;border-radius:48% 48% 22px 22px!important;display:flex;align-items:center;flex-direction:column;justify-content:center;gap:10px}
+.character-wheel b{font-size:24px}.character-wheel small{letter-spacing:.12em;color:#d3ffa1}.character-wheel p{font-size:12px;max-width:200px;line-height:1.5;margin:4px}.lead-monogram{border:2px solid #d3ffa1;border-radius:50%;padding:20px;font-size:32px;color:#e4ba7a}
+.classroom-map{position:absolute;inset:0;overflow:hidden;background:#102e35;display:grid;place-items:center}.classroom-map h2{position:absolute;bottom:8%;font-size:20px;letter-spacing:.22em}.map-grid{width:100%;height:100%;background:repeating-linear-gradient(0deg,transparent 0 65px,#668b7d 66px 70px,transparent 71px 110px),repeating-linear-gradient(90deg,#244b4b 0 75px,#759386 76px 80px,#244b4b 81px 120px);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:40px}.map-grid b{font-size:26px;text-align:center;color:#d3ffa1}.map-grid span{letter-spacing:.4em}.zooming .map-grid{animation:classroom-zoom 2.2s ease-in forwards}@keyframes classroom-zoom{0%{transform:scale(.75);opacity:.5}65%{transform:scale(2.5);opacity:1}100%{transform:scale(7);opacity:0}}
+.classroom-hud{position:absolute;inset:0;pointer-events:none;display:flex;align-items:flex-start;gap:10px;padding:28px;background:linear-gradient(#10292dcc,transparent 25%)}.classroom-hud div{margin-right:auto}.classroom-hud h2{font-size:26px;margin:8px 0}.classroom-hud p{font-size:13px}.classroom-hud button{pointer-events:auto;font-size:12px!important;background:#17363be8!important}.classroom-pause{position:absolute;inset:0;background:#10272cdd;display:flex;flex-direction:column;align-items:center;justify-content:center}
+body:has(#classroom-flow:not([hidden]))>header,body:has(#classroom-flow:not([hidden]))>footer,body:has(#classroom-flow:not([hidden]))>#mission,body:has(#classroom-flow:not([hidden]))>#stats,body:has(#classroom-flow:not([hidden]))>#radar{visibility:hidden}
+@media(max-width:800px){.classroom-hud{padding:12px;flex-wrap:wrap}.classroom-hud p{max-width:250px}.character-wheel{gap:10px;margin:12px}.character-wheel button{min-height:180px;width:190px}}
+
+body:has(#classroom-flow:not([hidden]))>#intro,body:has(#classroom-flow:not([hidden]))>#pause,body:has(#classroom-flow:not([hidden]))>#vignette,body:has(#classroom-flow:not([hidden]))>#prompt,body:has(#classroom-flow:not([hidden]))>#toast{visibility:hidden}
+
+#classroom-flow h2{font-family:Arial,sans-serif;letter-spacing:0;line-height:1.15;font-style:normal;transform:none}#classroom-flow p{line-height:1.5}#classroom-flow button{letter-spacing:.04em}
